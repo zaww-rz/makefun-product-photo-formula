@@ -1,0 +1,22 @@
+name: verify-entry
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run entry and check the gate
+        run: |
+          python3 main.py
+          python3 - <<'PY'
+          t = open("output/entry.txt", encoding="utf-8").read()
+          assert 1 <= len(t) <= 780, len(t)
+          assert len(t.split()) < 120, len(t.split())
+          for slot in ["[product]", "[camera angle:", "[lens:", "[background:", "[lighting:", "[style:"]:
+              assert slot in t, slot
+          assert "EXAMPLE:" in t and "350ml" in t
+          print(f"OK {len(t)} chars, {len(t.split())} words")
+          PY
